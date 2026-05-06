@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use rand::Rng;
+use rand::{RngExt, rng};
 
 fn main() {
     let mut app = App::new();
@@ -11,27 +11,21 @@ fn main() {
 #[derive(Component)]
 struct Paddle;
 
-// const X_EXTENT: f32 = 1000.;
-// const Y_EXTENT: f32 = 150.;
-
 const PADDLE_WIDTH: f32 = 100.;
 const PADDLE_HEIGHT: f32 = 10.;
 const PADDLE_SPEED: f32 = 500.;
 const PADDLE_COLOR: Color = Color::hsl(195., 0.83, 0.38);
 
-const BRICK_WIDTH: f32 = 50.;
-const BRICK_HEIGHT: f32 = 100.;
+const BRICK_WIDTH: f32 = 75.;
+const BRICK_HEIGHT: f32 = 150.;
 const BRICK_GAP: f32 = 2.;
-const BRICK_COUNT: i32 = 20;
+const BRICK_COUNT_X: i32 = 5;
+const BRICK_COUNT_Y: i32 = 4;
 
 const BALL_RADIUS: f32 = 12.5;
 const BALL_COLOR: Color = Color::hsl(164., 0.95, 0.43);
 
-// --bubblegum-pink: hsla(346, 84%, 61%, 1);
-// --golden-pollen: hsla(42, 100%, 70%, 1);
-// --emerald: hsla(164, 95%, 43%, 1);
-// --ocean-blue: hsla(195, 83%, 38%, 1);
-// --dark-teal: hsla(195, 83%, 16%, 1);
+const PADDING: f32 = 12.;
 
 fn setup(
     mut commands: Commands,
@@ -42,8 +36,8 @@ fn setup(
     let window = window_query.single();
     // Bevy's default origin is the center of the screen
     let origin = Vec3::new(0., 0., 0.);
-    let paddle_y = -window.unwrap().height() / 2.0 + 30.0 + PADDLE_HEIGHT / 2.0;
-    let mut rng = rand::thread_rng();
+    let paddle_y = -window.as_ref().unwrap().height() / 2.0 + 30.0 + PADDLE_HEIGHT / 2.0;
+    let mut r = rng();
 
     commands.spawn(Camera2d);
 
@@ -58,12 +52,50 @@ fn setup(
         Color::hsl(42., 1., 0.7),
         Color::hsl(195., 0.83, 0.38),
         Color::hsl(346., 0.84, 0.61),
+        Color::hsl(164., 0.95, 0.43),
     ];
 
-    for i in 1..BRICK_COUNT + 1 {
-        let color = brick_colors.get(rng.gen_range(0..brick_colors.len()));
-        println!("Creating brick {} with color {}", i, color.to_string());
+    // AI BELOW
+    let grid_width = BRICK_COUNT_X as f32 * (BRICK_WIDTH + BRICK_GAP) - BRICK_GAP;
+    let grid_height = BRICK_COUNT_Y as f32 * (BRICK_HEIGHT + BRICK_GAP) - BRICK_GAP;
+
+    // Top-left corner of the grid
+    let grid_start_x = -grid_width / 2.0 + BRICK_WIDTH / 2.0;
+    let grid_start_y = grid_height / 2.0 - BRICK_HEIGHT / 2.0;
+
+    for row in 0..BRICK_COUNT_Y {
+        for col in 0..BRICK_COUNT_X {
+            let color = brick_colors[r.random_range(0..brick_colors.len())];
+
+            let brick_x = grid_start_x + col as f32 * (BRICK_WIDTH + BRICK_GAP);
+            let brick_y = grid_start_y - row as f32 * (BRICK_HEIGHT + BRICK_GAP);
+
+            commands.spawn((
+                Mesh2d(meshes.add(Rectangle::new(BRICK_HEIGHT, BRICK_WIDTH))),
+                MeshMaterial2d(materials.add(color)),
+                Transform::from_xyz(brick_x, brick_y, 0.0),
+            ));
+        }
     }
+
+    // for i in 1..BRICK_COUNT + 1 {
+    //     let color = brick_colors[r.random_range(0..brick_colors.len())];
+    //
+    //     // Compute brick position
+    //     // let paddle_y = -window.unwrap().height() / 2.0 + 30.0 + PADDLE_HEIGHT / 2.;
+    //     let brick_x = -window.as_ref().unwrap().width() / 2.
+    //         + i as f32
+    //         + BRICK_WIDTH
+    //         + BRICK_GAP / 2.
+    //         + PADDING;
+    //     let brick_y =
+    //         window.as_ref().unwrap().width() / 2. - i as f32 - BRICK_HEIGHT / 2. + PADDING;
+    //     commands.spawn((
+    //         Mesh2d(meshes.add(Rectangle::new(BRICK_HEIGHT, BRICK_WIDTH))),
+    //         MeshMaterial2d(materials.add(color)),
+    //         Transform::from_xyz(brick_x, brick_y, origin.z),
+    //     ));
+    // }
 
     // let shapes = [
     //     meshes.add(Circle::new(BALL_RADIUS)),
