@@ -1,9 +1,37 @@
-use bevy::prelude::*;
+use bevy::{prelude::*, window::WindowResolution};
 use rand::{RngExt, rng};
+
+const ORIGIN: Vec3 = Vec3::new(0., 0., 0.);
+const WINDOW_WIDTH: f32 = 1280.0;
+const WINDOW_HEIGHT: f32 = 720.0;
+
+const PADDLE_WIDTH: f32 = 100.;
+const PADDLE_HEIGHT: f32 = 10.;
+const PADDLE_SPEED: f32 = 500.;
+const PADDLE_COLOR: Color = Color::hsl(195., 0.83, 0.38);
+
+const BRICK_COUNT_X: i32 = 8;
+const BRICK_COUNT_Y: i32 = 4;
+const BRICK_GAP: f32 = 2.;
+const BRICK_WIDTH: f32 = 150.;
+const BRICK_HEIGHT: f32 = 75.;
+
+const BALL_RADIUS: f32 = 12.5;
+const BALL_COLOR: Color = Color::hsl(164., 0.95, 0.43);
+
+const PADDING: f32 = 12.;
 
 fn main() {
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins).add_systems(Startup, setup);
+    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            resolution: WindowResolution::new(WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32),
+            title: "BRICKED UP".into(),
+            ..default()
+        }),
+        ..default()
+    }))
+    .add_systems(Startup, setup);
     app.add_systems(Update, move_paddle);
     app.run();
 }
@@ -11,34 +39,13 @@ fn main() {
 #[derive(Component)]
 struct Paddle;
 
-const PADDLE_WIDTH: f32 = 100.;
-const PADDLE_HEIGHT: f32 = 10.;
-const PADDLE_SPEED: f32 = 500.;
-const PADDLE_COLOR: Color = Color::hsl(195., 0.83, 0.38);
-
-const BRICK_WIDTH: f32 = 150.;
-const BRICK_HEIGHT: f32 = 75.;
-const BRICK_GAP: f32 = 2.;
-const BRICK_COUNT_X: i32 = 5;
-const BRICK_COUNT_Y: i32 = 4;
-
-const BALL_RADIUS: f32 = 12.5;
-const BALL_COLOR: Color = Color::hsl(164., 0.95, 0.43);
-
-const PADDING: f32 = 12.;
-
 fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
-    window_query: Query<&Window>,
 ) {
-    let window = window_query.single();
-    // Bevy's default origin is the center of the screen
-    let origin = Vec3::new(0., 0., 0.);
-    let paddle_y = -window.as_ref().unwrap().height() / 2.0 + PADDING + PADDLE_HEIGHT / 2.0;
-    let grid_start_x = -window.as_ref().unwrap().width() / 2. + (BRICK_COUNT_X as f32 * BRICK_WIDTH + BRICK_GAP) / 2.;
-    let grid_start_y = window.as_ref().unwrap().height() / 2. - BRICK_HEIGHT / 2. - PADDING;
+    // Bevy's default ORIGIN is the center of the screen
+    let paddle_y = -WINDOW_HEIGHT / 2.0 + PADDING + PADDLE_HEIGHT / 2.0;
     let mut r = rng();
 
     commands.spawn(Camera2d);
@@ -47,7 +54,7 @@ fn setup(
     commands.spawn((
         Mesh2d(meshes.add(Circle::new(BALL_RADIUS))),
         MeshMaterial2d(materials.add(BALL_COLOR)),
-        Transform::from_xyz(origin.x, origin.y, origin.z),
+        Transform::from_xyz(ORIGIN.x, ORIGIN.y, ORIGIN.z),
     ));
 
     let brick_colors = vec![
@@ -61,6 +68,9 @@ fn setup(
         Color::hsl(43., 1., 0.72),
         Color::hsl(69., 1., 0.72),
     ];
+
+    let grid_start_x = -WINDOW_WIDTH / 2. + BRICK_WIDTH / 2. + PADDING;
+    let grid_start_y = WINDOW_HEIGHT / 2. - BRICK_HEIGHT / 2. - PADDING;
 
     for row in 0..BRICK_COUNT_Y {
         for col in 0..BRICK_COUNT_X {
@@ -80,7 +90,7 @@ fn setup(
     commands.spawn((
         Mesh2d(meshes.add(Rectangle::new(PADDLE_WIDTH, PADDLE_HEIGHT))),
         MeshMaterial2d(materials.add(PADDLE_COLOR)),
-        Transform::from_xyz(origin.x, paddle_y, origin.z),
+        Transform::from_xyz(ORIGIN.x, paddle_y, ORIGIN.z),
         Paddle,
     ));
 }
@@ -89,7 +99,7 @@ fn move_paddle(
     mut query: Query<&mut Transform, With<Paddle>>,
     time: Res<Time>,
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    window_query: Query<&Window>
+    window_query: Query<&Window>,
 ) {
     for mut transform in &mut query {
         let window = window_query.single();
@@ -114,4 +124,3 @@ fn move_paddle(
         }
     }
 }
-
